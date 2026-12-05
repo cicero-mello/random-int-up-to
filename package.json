@@ -1,0 +1,50 @@
+{
+    "name": "random-int-up-to",
+    "version": "1.0.0",
+    "description": "Generates cryptographically secure random integers from 0 to maxValueInclusive, with no modulo bias.",
+    "type": "module",
+    "author": "Cícero Mello",
+    "license": "MIT",
+    "main": "dist/index.js",
+    "types": "dist/index.d.ts",
+    "scripts": {
+        "build": "tsup",
+        "test": "bun test",
+        "demo": "bun run demo"
+    },
+    "devDependencies": {
+        "@types/bun": "latest",
+        "tsup": "^9.0.0",
+        "typescript": "^6"
+    },
+    "files": [
+        "dist",
+        "README.md",
+        "LICENSE"
+    ],
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/cicero-mello/random-int-up-to.git"
+    },
+    "bugs": {
+        "url": "https://github.com/cicero-mello/random-int-up-to/issues"
+    },
+    "keywords": [
+        "random",
+        "random-int",
+        "random-integer",
+        "random-number",
+        "crypto",
+        "secure-random",
+        "csprng",
+        "cryptographically-secure",
+        "getrandomvalues",
+        "web-crypto",
+        "rejection-sampling",
+        "modulo-bias",
+        "unbiased",
+        "uniform",
+        "typescript",
+        "zero-dependencies"
+    ]
+}
