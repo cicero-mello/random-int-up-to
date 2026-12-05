@@ -1,6 +1,6 @@
 {
     "name": "random-int-up-to",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "Generates cryptographically secure random integers from 0 to maxValueInclusive, with no modulo bias.",
     "type": "module",
     "author": "Cícero Mello",
