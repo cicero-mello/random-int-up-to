@@ -1,4 +1,4 @@
-import { randomIntUpTo, UINT32_MAX, UINT32_RANGE } from "../src"
+import { randomIntUpTo, UINT32_MAX, UINT32_RANGE } from "../dist"
 import { expect, mock, spyOn, test, afterEach } from "bun:test"
 
 /**
@@ -46,7 +46,7 @@ test("Must accept the value right below the threshold without redrawing (max = 2
     expect(spy).toHaveBeenCalledTimes(1)
 })
 
-test("Must map low raw values to themselves", () => {
+test("Must map raw values to raw % total", () => {
     // For max = 2 (total = 3), raw values 0, 1, 2 are already in [0, 2],
     // so (raw % 3) maps 0 -> 0, 1 -> 1, 2 -> 2, and wraps 3 -> 0, 4 -> 1.
     mockRandomValues([0, 1, 2, 3, 4])
@@ -107,7 +107,7 @@ test("Must reject exactly from the threshold when total = 3 * 2^30", () => {
     // 2^32 = 4 * 2^30, so the remainder of 2^32 / (3 * 2^30) is 1 * 2^30 = 2^30.
     // Subtracting the remainder gives:
     // threshold = 2^32 - 2^30 = 3 * 2^30 (which equals `total`).
-    // A buggy implementation checking `<` vs `<=` or forgetting rejection at `threshold`
+    // A buggy implementation that rejects only values > threshold (instead of >=)
     // would wrongly accept `total` (returning 0 instead of rejecting it).
     const total = 3 * 2 ** 30
     const max = total - 1
@@ -197,7 +197,7 @@ test("Must keep redrawing across multiple consecutive rejections", () => {
     expect(spy).toHaveBeenCalledTimes(3)
 })
 
-test("Must pass a fresh Uint32Array buffer on each draw", () => {
+test("Must pass a fresh Uint32Array buffer on each call", () => {
     // Each call to randomIntUpTo creates its own Uint32Array(1),
     // so callers or external hooks never share the same buffer reference across calls.
     const spy = mockRandomValues([1, 2])

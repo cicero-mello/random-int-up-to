@@ -1,4 +1,4 @@
-import { randomIntUpTo, UINT32_MAX, UINT32_RANGE } from "../src"
+import { randomIntUpTo, UINT32_MAX } from "../dist"
 import { expect, test } from "bun:test"
 
 test("Must generate valid int values", () => {
@@ -58,52 +58,59 @@ test("Must throw type error with exact message", () => {
     })
 })
 
-test("Must throw range error with exact message when maxValueInclusive aren't safe integer", () => {
-    const unsafeValues: number[] = [
+test("Must throw RangeError when maxValueInclusive isn't an integer", () => {
+    const nonIntegers: number[] = [
         NaN,
         Infinity,
         -Infinity,
         1.5,
-        -0.1,
-        Number.MAX_SAFE_INTEGER + 1,
-        Number.MIN_SAFE_INTEGER - 1,
+        -0.1,          // also negative: the integer check must come first
+        2 ** 32 + 0.5, // also too big: the integer check must come first
     ]
 
-    unsafeValues.forEach((input) => {
+    nonIntegers.forEach((input) => {
         expect(() => randomIntUpTo(input)).toThrow(RangeError)
-        expect(() => randomIntUpTo(input)).toThrow("maxValueInclusive must be a safe integer")
+        expect(() => randomIntUpTo(input)).toThrow("maxValueInclusive must be an integer")
     })
 })
 
-test("Must throw range error with exact message when maxValueInclusive aren't non-negative", () => {
-    const negativeSafeIntegers: number[] = [
+test("Must throw RangeError when maxValueInclusive is negative", () => {
+    const negatives: number[] = [
         -1,
-        -10,
         Number.MIN_SAFE_INTEGER,
+        Number.MIN_SAFE_INTEGER - 1,
+        -(2 ** 60),
     ]
 
-    negativeSafeIntegers.forEach((input) => {
+    negatives.forEach((input) => {
         expect(() => randomIntUpTo(input)).toThrow(RangeError)
         expect(() => randomIntUpTo(input)).toThrow("maxValueInclusive must be non-negative")
     })
 })
 
-test("Must throw range error with exact message when maxValueInclusive is too big", () => {
-    const tooBigValues: number[] = [
-        UINT32_RANGE,
-        UINT32_MAX + 1,
-        10 ** 12
+test("Must throw RangeError when maxValueInclusive is greater than UINT32_MAX", () => {
+    const tooBig: number[] = [
+        2 ** 32, // UINT32_MAX + 1
+        Number.MAX_SAFE_INTEGER,
+        Number.MAX_SAFE_INTEGER + 1,
+        2 ** 60,
+        1e21,
     ]
 
-    tooBigValues.forEach((input) => {
+    tooBig.forEach((input) => {
         expect(() => randomIntUpTo(input)).toThrow(RangeError)
-        expect(() => randomIntUpTo(input)).toThrow(`maxValueInclusive is too big (max is ${UINT32_MAX})`)
+        expect(() => randomIntUpTo(input)).toThrow("maxValueInclusive is too big (max is 4294967295)")
     })
 })
 
-test("Must check safe integer before non-negative when both rules fail", () => {
+test("Must check integer before non-negative when both rules fail", () => {
     expect(() => randomIntUpTo(-1.5)).toThrow(RangeError)
-    expect(() => randomIntUpTo(-1.5)).toThrow("maxValueInclusive must be a safe integer")
+    expect(() => randomIntUpTo(-1.5)).toThrow("maxValueInclusive must be an integer")
+})
+
+test("Must check integer before upper bound when both rules fail", () => {
+    expect(() => randomIntUpTo(2 ** 32 + 0.5)).toThrow(RangeError)
+    expect(() => randomIntUpTo(2 ** 32 + 0.5)).toThrow("maxValueInclusive must be an integer")
 })
 
 test("Must return positive +0 and never -0", () => {

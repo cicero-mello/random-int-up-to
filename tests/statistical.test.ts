@@ -1,7 +1,11 @@
-import { randomIntUpTo, UINT32_MAX, UINT32_RANGE } from "../src"
-import { expect, test, spyOn, mock } from "bun:test"
+import { randomIntUpTo, UINT32_MAX, UINT32_RANGE } from "../dist"
+import { expect, test, spyOn, mock, afterEach } from "bun:test"
 
-export const countSamples = (max: number, samples: number): number[] => {
+// Draws `samples` random numbers from 0 to `max` and counts how many times each value appeared.
+// The result is an array where index = value and content = hits.
+//   Example (max = 1, 5 draws: 1, 0, 0, 1, 1) -> [2, 3]
+//   (0 appeared 2 times, 1 appeared 3 times)
+const countSamples = (max: number, samples: number): number[] => {
     const counts = new Array<number>(max + 1).fill(0)
     for (let i = 0; i < samples; i++) {
         counts[randomIntUpTo(max)]!++
@@ -13,9 +17,11 @@ export const countSamples = (max: number, samples: number): number[] => {
 // For each bucket: (observed - expected)² / expected, then summed across all buckets.
 //   - Score near 0 = counts are very close to the expected uniform average.
 //   - High score   = one or more buckets got significantly more/fewer hits than expected.
-export const chiSquare = (observed: number[], expectedPerBucket: number): number => (
+const chiSquare = (observed: number[], expectedPerBucket: number): number => (
     observed.reduce((sum, o) => sum + (o - expectedPerBucket) ** 2 / expectedPerBucket, 0)
 )
+
+afterEach(() => { mock.restore() })
 
 test("Must reach every value in the range, including both bounds", () => {
     const counts = countSamples(5, 20_000)
@@ -25,7 +31,7 @@ test("Must reach every value in the range, including both bounds", () => {
     })
 })
 
-test("Must return both values for max = 1 (coin flip)", () => {
+test("Must be balanced between 0 and 1 for max = 1 (coin flip)", () => {
     const counts = countSamples(1, 10_000)
 
     // With 10,000 draws and 2 possible outcomes (0 or 1, p = 0.5 each):
@@ -43,7 +49,6 @@ test("Must return both values for max = 1 (coin flip)", () => {
     //      marginInSds = 400 / 50 = 8
     //      being 8 standard deviations away from 5,000 is extremely unlikely by chance
     expect(Math.abs(counts[0]! - 5000)).toBeLessThan(400)
-    expect(Math.abs(counts[1]! - 5000)).toBeLessThan(400)
 })
 
 test("Must be uniform for a small range (chi-square, max = 9, df = 9)", () => {
@@ -71,7 +76,7 @@ test("Must be uniform for a non-power-of-two range (chi-square, max = 5, df = 5)
     //   With 6 buckets, degreesOfFreedom (number of independent buckets) = 6 - 1 = 5.
     //   In a chi-square distribution with 5 degrees of freedom:
     //     - expected average score = 5
-    //     - score ~29 already has only a 1-in-100,000 chance of occurring by random noise
+    //     - score ~31 already has only a 1-in-100,000 chance of occurring by random noise
     //     - limit 35 adds extra safety margin against false failures
     expect(chiSquare(counts, samples / 6)).toBeLessThan(35)
 })
@@ -132,7 +137,7 @@ test("Must spread values across the whole 32-bit range (16 buckets, max = UINT32
     // 16 buckets => expected = 80,000 / 16 = 5,000 hits per bucket, degreesOfFreedom = 16 - 1 = 15.
     // In a chi-square distribution with 15 degrees of freedom:
     //   - expected average score = 15
-    //   - score ~44 has only a 1-in-100,000 chance of occurring by random noise
+    //   - score ~50 has only a 1-in-100,000 chance of occurring by random noise
     //   - limit 55 adds extra safety margin against false failures
     expect(chiSquare(buckets, samples / 16)).toBeLessThan(55)
 })
@@ -196,7 +201,6 @@ test("Must reject ~50% of draws in the worst rejection case (total = 2^31 + 1)",
     //      from the average is extremely unlikely to happen by chance
     expect(averageCryptoCallsByFunctionCall).toBeGreaterThan(1.9)
     expect(averageCryptoCallsByFunctionCall).toBeLessThan(2.1)
-    mock.restore()
 })
 
 test("Must never redraw when total is a power of two", () => {
@@ -210,5 +214,4 @@ test("Must never redraw when total is a power of two", () => {
     // 256 (0..255) divides 2^32 evenly, so 0 values are rejected:
     // strictly 1 call to crypto.getRandomValues per randomIntUpTo call (no randomness in call count)
     expect(spy).toHaveBeenCalledTimes(samples)
-    mock.restore()
 })
